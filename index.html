@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>印度尼西亚日报 HARIAN INDONESIA</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#ffffff;--text:#161616;--muted:#666666;--line:#e7e7e7;--red:#d92323}
+  body{margin:0;background:#ececec;color:var(--text);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+  body.dark{--bg:#121212;--text:#f5f5f5;--muted:#aaaaaa;--line:#2c2c2c;background:#000000}
+  button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;padding:0}
+  a{color:inherit}
+  .app{max-width:720px;margin:0 auto;background:var(--bg);min-height:100dvh;box-shadow:0 0 24px rgba(0,0,0,.12)}
+
+  header{position:sticky;top:0;z-index:50;height:64px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .icon-btn{width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--text)}
+  .icon-btn svg{width:20px;height:20px}
+  .icon-btn.headphone{background:var(--red);border-color:var(--red);color:#ffffff}
+  .masthead{flex:1;min-width:0;line-height:0}
+  .masthead h1{margin:0;line-height:0}
+  .masthead img{height:46px;width:auto;max-width:100%;display:block;object-fit:contain;object-position:left center}
+  @media (max-width:420px){.masthead img{height:40px}.icon-btn{width:36px;height:36px}header{gap:7px;padding:0 9px}}
+
+  .searchbar{display:none;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .searchbar.open{display:block}
+  .searchbar input{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font:inherit;outline:none}
+
+  .layout{display:flex;align-items:flex-start}
+  aside{width:68px;flex:none;position:sticky;top:64px;height:calc(100dvh - 64px);overflow-y:auto;padding:8px 6px;background:var(--bg);border-right:1px solid var(--line);transition:margin-left .3s ease;z-index:40}
+  .app.closed aside{margin-left:-68px}
+  aside nav{display:flex;flex-direction:column;gap:2px}
+  aside nav button,aside nav a{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:12px;font-size:13px;line-height:1.25;text-align:center;color:var(--muted);text-decoration:none}
+  aside nav svg{width:20px;height:20px;flex:none}
+  aside nav button.active{color:var(--red);background:rgba(217,35,35,.08);box-shadow:inset 3px 0 0 var(--red);font-weight:700}
+  .divider{height:1px;background:var(--line);margin:8px 4px}
+  aside nav a.epaper{color:var(--red);font-weight:700}
+  @media (min-width:641px){
+    aside{width:148px;padding:14px 10px}
+    .app.closed aside{margin-left:-148px}
+    aside nav button,aside nav a{flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 12px;font-size:14px;text-align:left}
+  }
+
+  main{flex:1;min-width:0;padding:14px 12px 28px}
+  .card{position:relative;height:min(560px,calc(100dvh - 106px));min-height:460px;border-radius:22px;overflow:hidden;margin-bottom:16px;background:#222222;color:#ffffff}
+  .media{position:absolute;inset:0}
+  .media img{width:100%;height:100%;object-fit:cover;display:block}
+  .slide-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .slide-track::-webkit-scrollbar{display:none}
+  .slide{min-width:100%;scroll-snap-align:start}
+  .slide img{width:100%;height:100%;object-fit:cover;display:block}
+  .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.25) 55%,rgba(0,0,0,0));pointer-events:none}
+  .badge{position:absolute;top:14px;left:14px;z-index:3;background:linear-gradient(90deg,#f97316,#dc2626);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
+  .date{position:absolute;top:14px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:999px;font-size:12px}
+  .counter{position:absolute;top:52px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:999px;font-size:12px}
+  .play-badge{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:3;width:64px;height:64px;border-radius:50%;background:rgba(217,35,35,.92);display:grid;place-items:center}
+  .play-badge svg{width:28px;height:28px;margin-left:3px}
+  .card-text{position:absolute;left:16px;right:84px;bottom:16px;z-index:3}
+  .card-text h2{margin:0 0 8px;font-size:24px;line-height:1.35}
+  .card-text p{margin:0 0 10px;font-size:14px;line-height:1.6;color:#eeeeee;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .source{font-size:14px;text-underline-offset:3px}
+  .read-btn{display:block;margin-top:12px;background:#ffffff;color:#111111;padding:10px 20px;border-radius:999px;font-weight:700}
+  .rail{position:absolute;right:12px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:14px;align-items:center}
+  .rail button{color:#ffffff;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .rail .circle{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center}
+  .rail svg{width:21px;height:21px}
+  .rail button.on .circle{background:var(--red);border-color:var(--red)}
+  .empty{text-align:center;color:var(--muted);padding:60px 16px}
+
+  .rubric-section{margin-bottom:28px}
+  .rubric-head{display:flex;align-items:center;gap:10px;margin:4px 2px 12px}
+  .rubric-head h2{margin:0;font-size:20px;border-left:4px solid var(--red);padding-left:10px;line-height:1.2}
+  .rubric-head .more{margin-left:auto;color:var(--red);font-size:13px;font-weight:700;flex:none}
+  .other{margin:0 0 6px}
+  .other-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+  .other-head h3{margin:0;font-size:16px}
+  .other-head span{color:var(--muted);font-size:12px}
+  .other-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none}
+  .other-track::-webkit-scrollbar{display:none}
+  .other-card{flex:0 0 72%;max-width:300px;scroll-snap-align:start;text-align:left;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);color:var(--text)}
+  @media (min-width:641px){.other-card{flex-basis:46%}}
+  .other-card img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;background:#222222}
+  .other-body{padding:11px 12px 13px}
+  .other-meta{color:var(--red);font-size:12px;font-weight:700;margin-bottom:5px}
+  .other-meta time{color:var(--muted);font-weight:400;margin-left:6px}
+  .other-title{font-size:16px;line-height:1.45;font-weight:700;min-height:46px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .other-summary{margin-top:5px;font-size:13px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .other-empty{flex:0 0 72%;max-width:300px;border:1px dashed var(--line);border-radius:18px;padding:28px 16px;text-align:center;color:var(--muted)}
+  .read-other{margin-top:28px}
+
+  .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--red);font-weight:700;padding:6px 0 12px}
+  .back-btn svg{width:20px;height:20px}
+  .read-media{border-radius:18px;overflow:hidden;background:#111111}
+  .read-media>img{width:100%;max-height:68dvh;object-fit:contain;display:block}
+  .read-media video{width:100%;max-height:68dvh;display:block;background:#000000}
+  .read-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .read-track::-webkit-scrollbar{display:none}
+  .read-slide{min-width:100%;scroll-snap-align:start;margin:0}
+  .read-slide img{width:100%;height:340px;object-fit:contain;display:block;background:#111111}
+  .dots{text-align:center;color:var(--muted);font-size:13px;padding-top:8px}
+  .caption{font-size:13px;color:var(--muted);padding:10px 2px 0}
+  .tts{border:1px solid var(--line);border-radius:16px;margin:14px 0;overflow:hidden}
+  .tts-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;font-weight:700}
+  .tts-head .left{display:flex;align-items:center;gap:8px}
+  .tts-head svg{width:20px;height:20px;color:var(--red)}
+  .tts-head .toggle{color:var(--red);font-size:14px}
+  .tts-body{display:none;padding:0 14px 14px}
+  .tts.open .tts-body{display:block}
+  .tts-controls{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto}
+  .tts-controls button{flex:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+  .tts-controls button.on{background:var(--red);border-color:var(--red);color:#ffffff}
+  .read-title{font-size:26px;line-height:1.4;margin:8px 0}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .body p{font-size:17px;line-height:1.9;margin:0 0 16px;text-align:justify}
+  .prevnext{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+  .prevnext button{border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:700}
+  .prevnext button:disabled{opacity:.35;cursor:default}
+  .ad-section{margin-top:26px}
+  .ad-head{font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:10px}
+  .ad-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ad-card{display:block;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);color:var(--text);text-decoration:none}
+  .ad-imgwrap{position:relative}
+  .ad-imgwrap img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#222222}
+  .ad-label{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.55);color:#ffffff;font-size:10px;padding:2px 6px;border-radius:999px}
+  .ad-body{padding:10px 12px 12px}
+  .ad-title{font-size:15px;font-weight:700;line-height:1.4}
+  .ad-text{font-size:12px;color:var(--muted);line-height:1.5;margin-top:3px}
+  .ad-btn{display:inline-block;margin-top:8px;background:var(--red);color:#ffffff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px}
+  @media (max-width:420px){.ad-grid{gap:10px}.ad-title{font-size:14px}}
+  footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:24px 16px;border-top:1px solid var(--line);word-break:break-word}
+  .footer-logo{height:56px;width:auto;max-width:260px;display:block;margin:0 auto 12px;object-fit:contain}
+  .footer-name{font-weight:700;color:var(--text);font-size:14px;margin-bottom:4px}
+  footer a{color:var(--red);text-decoration:none}
+  .footer-copy{margin-top:10px}
+
+  .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+  .modal.open{display:flex}
+  .sheet{background:var(--bg);color:var(--text);width:min(720px,100%);max-height:78dvh;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .sheet-head h3{margin:0}
+  .comments{overflow-y:auto;max-height:45dvh}
+  .comment{border-bottom:1px solid var(--line);padding:10px 0;line-height:1.6}
+  .comment small{color:var(--muted)}
+  .comment-form{display:flex;gap:8px;margin-top:12px}
+  .comment-form input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font:inherit;outline:none}
+  .comment-form button{flex:none;background:var(--red);color:#ffffff;border-radius:999px;padding:12px 18px;font-weight:700}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);z-index:90;background:#111111;color:#ffffff;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <button class="icon-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false"></button>
+    <div class="masthead">
+      <h1><img src="logo.png" alt="HARIAN INDONESIA 印度尼西亚日报"></h1>
+    </div>
+    <button class="icon-btn" id="searchBtn" aria-label="搜索"></button>
+    <button class="icon-btn headphone" id="headphoneBtn" aria-label="朗读"></button>
+    <button class="icon-btn" id="darkBtn" aria-label="深色模式"></button>
+  </header>
+
+  <div class="searchbar" id="searchbar">
+    <input id="searchInput" type="search" placeholder="搜索新闻">
+  </div>
+
+  <div class="layout">
+    <aside id="sidebar">
+      <nav id="rubricNav"></nav>
+    </aside>
+    <main>
+      <section id="feed"></section>
+      <section id="reading" hidden></section>
+    </main>
+  </div>
+
+  <footer>
+      <img class="footer-logo" src="logo.png" alt="HARIAN INDONESIA 印度尼西亚日报">
+      <div class="footer-name">PT. Emas Indonesia Duaribu</div>
+      <div>Jl. Gajah Mada 96-97, Jakarta Barat 11140 DKI Jakarta - Indonesia, Telepon : 021-63868348</div>
+      <div>Iklan/ Advertise: (021) 6338139, Fax: 6348232 ; Sirkulasi/ Paper Subscription (WA / SMS): 0856-9180-9580</div>
+      <div>Email : <a href="mailto:naskahpers@gmail.com">naskahpers@gmail.com</a> - Website : <a href="https://www.harian-indonesia.com" target="_blank" rel="noopener noreferrer">www.harian-indonesia.com</a></div>
+      <div class="footer-copy">Copyright © 2026 Harian Indonesia - All Right Reserved</div>
+    </footer>
+</div>
+
+<div class="modal" id="commentModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>评论</h3>
+      <button id="closeComment" aria-label="关闭" style="font-size:22px;line-height:1">×</button>
+    </div>
+    <div class="comments" id="commentList"></div>
+    <form class="comment-form" id="commentForm">
+      <input id="commentInput" type="text" placeholder="写下你的评论…" maxlength="300">
+      <button type="submit">发送</button>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   EDIT BERITA DI SINI
+   Cara update harian:
+   1. Copy satu blok berita { ... }, paste paling atas.
+   2. Ganti id (harus beda), kategori, tanggal, judul,
+      ringkasan, foto, caption, isi, sumber, linkSumber.
+   3. kategori pilihan: "nasional" | "internasional" |
+      "ekonomi" | "komunitas"
+   4. Satu foto  : foto: ["foto/namafoto.jpg"]
+      Slide foto : foto: ["foto/a.jpg", "foto/b.jpg"]
+      Video      : tambah video: "video/namavideo.mp4",
+                   foto tetap diisi untuk gambar sampul.
+   5. Simpan file, upload index.html + folder foto.
+   6. Berita paling atas di tiap kategori jadi kartu utama.
+      Berita berikutnya dalam kategori yang sama otomatis
+      masuk kolom slide "其他新闻" (berita lainnya)
+      di rubrik tersebut. Tidak perlu setting tambahan.
+   ============================================================ */
+const DAFTAR_BERITA = [
+  {
+    id: "20261217-01",
+    kategori: "internasional",
+    tanggal: "2026年12月17日",
+    judul: "印尼驻北京大使：在华留学生不用担心就业",
+    ringkasan: "大使表示，在中国留学的印尼学生回国后拥有广阔的发展空间。印尼已带回150亿美元投资机会。",
+    foto: ["foto/mahasiswa.jpg"],
+    caption: "在中国大学课堂学习的印尼留学生。（示意图）",
+    isi: `雅加达讯，印尼驻北京大使表示，在中国留学的印尼学生不用担心就业问题。掌握中文和专业技能的毕业生，回国后在贸易、科技和制造业等领域都有广阔的发展空间。
+
+大使指出，近年来印尼与中国的经贸合作不断加深，越来越多的中国企业在印尼投资建厂，对懂中文的本地人才需求持续增加。
+
+他鼓励留学生珍惜在华学习的机会，不仅学好专业知识，也要深入了解中国文化，成为两国交流的桥梁。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 11,
+    komentar: 3
+  },
+  {
+    id: "20261217-02",
+    kategori: "nasional",
+    tanggal: "2026年12月17日",
+    judul: "雅加达加快城市建设 提升居民生活品质",
+    ringkasan: "雅加达市政府表示，将继续推进交通、绿化和公共服务建设，让首都成为更宜居的城市。",
+    foto: ["foto/monas.jpg"],
+    caption: "雅加达国家纪念塔与城市天际线。（示意图）",
+    isi: `雅加达讯，雅加达市政府表示，今年将继续加快城市基础设施建设，重点改善公共交通、排水系统和城市绿化。
+
+市政府官员说，多个公园和步行空间正在升级，居民可以在家门口享受更舒适的休闲环境。
+
+与此同时，市政府也呼吁市民共同维护公共设施，让雅加达成为更干净、更宜居的首都。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 8,
+    komentar: 2
+  },
+  {
+    id: "20261216-01",
+    kategori: "ekonomi",
+    tanggal: "2026年12月16日",
+    judul: "印尼贸易与市场保持活跃 经济前景受到关注",
+    ringkasan: "港口货运繁忙，传统市场人气旺盛，商业区活动增加，显示印尼经济保持活力。",
+    foto: ["foto/pelabuhan.jpg", "foto/pasar.jpg", "foto/bisnis.jpg"],
+    caption: "印尼港口、传统市场和商业区。（组图）",
+    isi: `雅加达讯，印尼主要港口货运保持繁忙，进出口活动活跃，显示对外贸易持续增长。
+
+在传统市场，蔬菜和日常食品供应充足，价格相对稳定，市民采购热情不减。
+
+分析人士认为，国内消费和投资的双重支撑，让印尼经济前景继续受到投资者关注。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 15,
+    komentar: 5
+  },
+  {
+    id: "20261216-02",
+    kategori: "komunitas",
+    tanggal: "2026年12月16日",
+    judul: "华社举办文化节 舞狮表演吸引众多市民",
+    ringkasan: "华人社区举办文化节，舞狮、传统音乐和美食摊位吸引众多市民前来观看体验。",
+    foto: ["foto/barongsai.jpg"],
+    video: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    caption: "华社文化节上的舞狮表演。（视频为示例，请替换）",
+    isi: `雅加达讯，华人社区近日举办文化节，精彩的舞狮表演吸引众多市民驻足观看，现场气氛热闹。
+
+活动还设有传统音乐表演和美食摊位，让不同族群的市民有机会近距离了解中华文化。
+
+主办方表示，文化节不仅是庆祝活动，也是促进社区和谐与相互理解的平台。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 21,
+    komentar: 6
+  },
+  {
+    id: "20261216-03",
+    kategori: "nasional",
+    tanggal: "2026年12月16日",
+    judul: "雅加达通勤列车客流增加 市民出行更方便",
+    ringkasan: "越来越多市民选择乘坐通勤列车上下班，车站服务和班次安排持续改善。",
+    foto: ["foto/kereta.jpg"],
+    caption: "雅加达通勤列车进站，乘客在站台等候。（示意图）",
+    isi: `雅加达讯，雅加达通勤列车客流量持续增加，越来越多市民选择乘坐列车上下班，避开道路拥堵。
+
+运营方表示，车站设施和班次安排正在持续改善，让乘客出行更加方便舒适。
+
+不少乘客说，列车准时又便宜，已经成为他们每天出行的首选。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 9,
+    komentar: 2
+  },
+  {
+    id: "20261215-01",
+    kategori: "nasional",
+    tanggal: "2026年12月15日",
+    judul: "印尼多地迎来稻谷丰收 农民收入有望提高",
+    ringkasan: "多地稻田进入收割季，产量保持稳定，农民期待今年收入有所提高。",
+    foto: ["foto/sawah.jpg"],
+    caption: "农民在梯田里收割稻谷。（示意图）",
+    isi: `雅加达讯，印尼多地稻田迎来丰收，农民忙着收割稻谷，田间一片金黄。
+
+农业部门表示，今年稻谷产量保持稳定，有助于保障国内粮食供应和价格稳定。
+
+农民们希望收购价格合理，让辛勤劳动换来更好的收入。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 12,
+    komentar: 3
+  },
+  {
+    id: "20261216-04",
+    kategori: "internasional",
+    tanggal: "2026年12月16日",
+    judul: "上海夜景吸引游客 黄浦江畔人气旺",
+    ringkasan: "华灯初上，上海外滩和陆家嘴夜景璀璨，吸引众多游客拍照留念。",
+    foto: ["foto/shanghai.jpg"],
+    caption: "上海外滩与陆家嘴夜景。（示意图）",
+    isi: `上海讯，夜幕降临，上海外滩灯火辉煌，黄浦江对岸的陆家嘴高楼林立，景色十分壮观。
+
+众多游客来到江畔散步拍照，感受这座国际大都市的魅力。
+
+近年来，上海也成为印尼游客和留学生向往的城市之一。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 18,
+    komentar: 4
+  },
+  {
+    id: "20261215-02",
+    kategori: "internasional",
+    tanggal: "2026年12月15日",
+    judul: "中国新能源汽车加速普及 充电设施不断完善",
+    ringkasan: "中国新能源汽车保有量持续增长，城市充电站越来越多，出行更加绿色方便。",
+    foto: ["foto/mobil-listrik.jpg"],
+    caption: "中国城市里的新能源汽车充电站。（示意图）",
+    isi: `北京讯，中国新能源汽车加速普及，越来越多市民选择电动汽车出行。
+
+与此同时，城市充电设施不断完善，充电站分布在商场、社区和道路旁，使用十分方便。
+
+业内人士认为，绿色出行正在改变人们的生活方式。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 14,
+    komentar: 3
+  },
+  {
+    id: "20261216-05",
+    kategori: "ekonomi",
+    tanggal: "2026年12月16日",
+    judul: "年轻人创业开咖啡店 小微企业展现活力",
+    ringkasan: "越来越多年轻人投身餐饮创业，小咖啡店成为城市里受欢迎的聚会场所。",
+    foto: ["foto/kopi.jpg"],
+    caption: "年轻店主在小咖啡店为顾客服务。（示意图）",
+    isi: `雅加达讯，越来越多年轻人选择创业开咖啡店，小微企业展现出蓬勃活力。
+
+这些小店注重品质和服务，成为年轻人聚会、工作和休闲的热门场所。
+
+业者表示，社交媒体的推广也帮助小店吸引更多顾客。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 16,
+    komentar: 5
+  },
+  {
+    id: "20261215-03",
+    kategori: "ekonomi",
+    tanggal: "2026年12月15日",
+    judul: "印尼推进屋顶太阳能 绿色能源投资升温",
+    ringkasan: "企业和家庭安装屋顶太阳能的兴趣增加，绿色能源投资持续升温。",
+    foto: ["foto/solar.jpg"],
+    caption: "工人在屋顶安装太阳能板。（示意图）",
+    isi: `雅加达讯，印尼推进屋顶太阳能利用，企业和家庭安装太阳能板的兴趣明显增加。
+
+绿色能源不仅能节省电费，也有助于减少碳排放，受到投资者关注。
+
+业内人士预计，未来几年太阳能市场还将继续增长。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 10,
+    komentar: 2
+  },
+  {
+    id: "20261216-06",
+    kategori: "komunitas",
+    tanggal: "2026年12月16日",
+    judul: "印尼儿童学习中文兴趣浓 课堂气氛活跃",
+    ringkasan: "越来越多印尼儿童开始学习中文，课堂上积极举手，气氛十分活跃。",
+    foto: ["foto/kelas-mandarin.jpg"],
+    caption: "印尼儿童在课堂上学习中文。（示意图）",
+    isi: `雅加达讯，越来越多印尼儿童开始学习中文，课堂上孩子们积极举手回答问题，气氛十分活跃。
+
+老师通过图片和游戏教学，让孩子们在快乐中认识中文词汇。
+
+家长们认为，掌握中文能为孩子的未来打开更多机会。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 20,
+    komentar: 6
+  },
+  {
+    id: "20261215-04",
+    kategori: "komunitas",
+    tanggal: "2026年12月15日",
+    judul: "社区志愿者清理海滩 共同守护海洋环境",
+    ringkasan: "社区志愿者利用周末清理海滩垃圾，呼吁市民共同守护海洋环境。",
+    foto: ["foto/bersih-pantai.jpg"],
+    caption: "志愿者在海滩清理垃圾。（示意图）",
+    isi: `雅加达讯，社区志愿者利用周末时间清理海滩，把塑料瓶和垃圾一一装进袋子。
+
+参加者表示，干净的海滩需要大家共同维护，不能随手丢弃垃圾。
+
+活动也吸引不少年轻人加入，为环保出一份力。`,
+    sumber: "印度尼西亚日报",
+    linkSumber: "https://harian-indonesia.com/",
+    suka: 13,
+    komentar: 3
+  }
+];
+/* ================= SELESAI EDIT BERITA ================= */
+
+/* ============================================================
+   EDIT IKLAN DI SINI (iklan 2 kolom di bawah berita)
+   Ganti judul, teks, tombol, foto, dan link tiap iklan.
+   Mau tambah iklan: copy satu blok { ... }.
+   Foto iklan masukkan ke folder foto.
+   ============================================================ */
+const DAFTAR_IKLAN = [
+  {
+    judul: "在线学中文",
+    teks: "免费试听一节课，在家也能学好汉语",
+    tombol: "立即报名",
+    foto: "foto/iklan-kursus.jpg",
+    link: "https://harian-indonesia.com/"
+  },
+  {
+    judul: "中国之旅",
+    teks: "北京、上海、广州，特价机票热卖中",
+    tombol: "点击查看",
+    foto: "foto/iklan-wisata.jpg",
+    link: "https://harian-indonesia.com/"
+  }
+];
+/* ================= SELESAI EDIT IKLAN ================= */
+
+const RUBRIK = [
+  { key: "home", label: "首页", icon: "home" },
+  { key: "nasional", label: "国内", icon: "pin" },
+  { key: "internasional", label: "国际与中国", icon: "globe" },
+  { key: "ekonomi", label: "经济", icon: "chart" },
+  { key: "komunitas", label: "社区", icon: "users" }
+];
+const LABEL_KATEGORI = { nasional: "国内", internasional: "国际与中国", ekonomi: "经济", komunitas: "社区" };
+
+const ICON = {
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  headphone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6M18.5 14.8c1.6.8 2.5 2.4 2.5 4.7"/></svg>',
+  newspaper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h5"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.6c0 3.7-3.5 6.9-8.5 10.9z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+let filter = "home";
+let query = "";
+let currentId = null;
+let commentId = null;
+let ttsRate = 1;
+let saved = new Set(store.get("hi-saved", []));
+let liked = new Set(store.get("hi-liked", []));
+let comments = store.get("hi-comments", {});
+
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+function commentCount(item) { return (item.komentar || 0) + (comments[item.id]?.length || 0); }
+function likeCount(item) { return (item.suka || 0) + (liked.has(item.id) ? 1 : 0); }
+function visibleNews() {
+  return DAFTAR_BERITA.filter((n) => {
+    const okFilter = filter === "home" || n.kategori === filter;
+    const q = query.trim();
+    const okQuery = !q || n.judul.includes(q) || n.ringkasan.includes(q) || (LABEL_KATEGORI[n.kategori] || "").includes(q);
+    return okFilter && okQuery;
+  });
+}
+
+function renderNav() {
+  $("#rubricNav").innerHTML =
+    RUBRIK.map((r) => `<button data-rubric="${r.key}" class="${filter === r.key ? "active" : ""}">${ICON[r.icon]}<span>${r.label}</span></button>`).join("") +
+    `<div class="divider"></div>
+     <a class="epaper" href="https://harian-indonesia.com/" target="_blank" rel="noopener noreferrer">${ICON.newspaper}<span>电子报</span></a>`;
+  document.querySelectorAll("[data-rubric]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filter = btn.dataset.rubric;
+      stopTTS();
+      currentId = null;
+      $("#reading").hidden = true;
+      $("#feed").hidden = false;
+      renderNav();
+      renderFeed();
+      if (window.innerWidth <= 640) setSidebar(false);
+      window.scrollTo({ top: 0 });
+    });
+  });
+}
+
+function cardMedia(item, index) {
+  if (item.video) {
+    return `<div class="media"><img src="${esc(item.foto[0])}" alt="" ${index ? 'loading="lazy"' : ""}></div>
+            <div class="play-badge">${ICON.play}</div>`;
+  }
+  if (item.foto.length > 1) {
+    return `<div class="media"><div class="slide-track" data-slide>
+              ${item.foto.map((f) => `<div class="slide"><img src="${esc(f)}" alt="" loading="lazy"></div>`).join("")}
+            </div></div>
+            <div class="counter" data-counter>1/${item.foto.length}</div>`;
+  }
+  return `<div class="media"><img src="${esc(item.foto[0])}" alt="" ${index ? 'loading="lazy"' : ""}></div>`;
+}
+
+function cardHTML(item, index, badge) {
+  return `
+    <article class="card">
+      ${cardMedia(item, index)}
+      <div class="shade"></div>
+      <div class="badge">${esc(badge)}</div>
+      <div class="date">${esc(item.tanggal)}</div>
+      <div class="card-text">
+        <h2>${esc(item.judul)}</h2>
+        <p>${esc(item.ringkasan)}</p>
+        <a class="source" href="${esc(item.linkSumber)}" target="_blank" rel="noopener noreferrer">查看来源文章 &gt;</a>
+        <button class="read-btn" data-action="read" data-id="${item.id}">阅读全文</button>
+      </div>
+      <div class="rail">
+        <button data-action="comment" data-id="${item.id}"><span class="circle">${ICON.comment}</span>${commentCount(item)}</button>
+        <button data-action="save" data-id="${item.id}" class="${saved.has(item.id) ? "on" : ""}"><span class="circle">${ICON.bookmark}</span>收藏</button>
+        <button data-action="share" data-id="${item.id}"><span class="circle">${ICON.share}</span>分享</button>
+        <button data-action="like" data-id="${item.id}" class="${liked.has(item.id) ? "on" : ""}"><span class="circle">${ICON.heart}</span>${likeCount(item)}</button>
+      </div>
+    </article>`;
+}
+
+/* Kolom slide berita lainnya dalam rubrik yang sama */
+function otherSlideHTML(kategori, items, inReading) {
+  const label = LABEL_KATEGORI[kategori] || "";
+  const cards = items.length ? items.map((item) => `
+        <button class="other-card" data-action="read" data-id="${item.id}">
+          <img src="${esc(item.foto[0])}" alt="" loading="lazy">
+          <div class="other-body">
+            <div class="other-meta">${esc(label)}${item.video ? " · 视频" : ""}<time>${esc(item.tanggal)}</time></div>
+            <div class="other-title">${esc(item.judul)}</div>
+            <div class="other-summary">${esc(item.ringkasan)}</div>
+          </div>
+        </button>`).join("")
+    : `<div class="other-empty">暂无其他新闻</div>`;
+  return `
+    <section class="other ${inReading ? "read-other" : ""}">
+      <div class="other-head">
+        <h3>${esc(label)}其他新闻</h3>
+        ${items.length > 1 ? `<span data-other-counter>1/${items.length}</span>` : ""}
+      </div>
+      <div class="other-track" data-other-track>${cards}
+      </div>
+    </section>`;
+}
+
+/* Iklan 2 kolom di bawah isi berita */
+function adSectionHTML() {
+  if (!DAFTAR_IKLAN.length) return "";
+  return `
+    <section class="ad-section" aria-label="广告">
+      <div class="ad-head">广告</div>
+      <div class="ad-grid">
+      ${DAFTAR_IKLAN.map((ad) => `
+      <a class="ad-card" href="${esc(ad.link)}" target="_blank" rel="noopener noreferrer">
+        <div class="ad-imgwrap">
+          <img src="${esc(ad.foto)}" alt="" loading="lazy">
+          <span class="ad-label">广告</span>
+        </div>
+        <div class="ad-body">
+          <div class="ad-title">${esc(ad.judul)}</div>
+          <div class="ad-text">${esc(ad.teks)}</div>
+          <span class="ad-btn">${esc(ad.tombol)}</span>
+        </div>
+      </a>`).join("")}
+      </div>
+    </section>`;
+}
+
+function bindSlideCounters() {
+  document.querySelectorAll("[data-slide]").forEach((track) => {
+    track.addEventListener("scroll", () => {
+      const card = track.closest(".card");
+      const counter = card.querySelector("[data-counter]");
+      const total = track.children.length;
+      const idx = Math.min(total, Math.max(1, Math.round(track.scrollLeft / track.clientWidth) + 1));
+      if (counter) counter.textContent = idx + "/" + total;
+    }, { passive: true });
+  });
+  document.querySelectorAll("[data-other-track]").forEach((track) => {
+    track.addEventListener("scroll", () => {
+      const box = track.closest(".other");
+      const counter = box.querySelector("[data-other-counter]");
+      const first = track.children[0];
+      if (!counter || !first) return;
+      const step = first.offsetWidth + 12;
+      const total = track.children.length;
+      const idx = Math.min(total, Math.max(1, Math.round(track.scrollLeft / step) + 1));
+      counter.textContent = idx + "/" + total;
+    }, { passive: true });
+  });
+}
+
+function firstFeedItem() {
+  if (query.trim() || filter !== "home") return visibleNews()[0];
+  const sections = RUBRIK.slice(1)
+    .map((r) => DAFTAR_BERITA.find((n) => n.kategori === r.key))
+    .filter(Boolean);
+  return sections[0];
+}
+
+function renderFeed() {
+  const feed = $("#feed");
+  if (query.trim()) {
+    const list = visibleNews();
+    feed.innerHTML = list.length
+      ? list.map((item, i) => cardHTML(item, i, LABEL_KATEGORI[item.kategori] || "")).join("")
+      : `<div class="empty">没有找到相关新闻</div>`;
+    bindSlideCounters();
+    return;
+  }
+
+  if (filter === "home") {
+    /* 首页: tiap rubrik ada kartu utama, di bawahnya kolom
+       slide berita lainnya dalam rubrik yang sama, lalu
+       lanjut rubrik berikutnya */
+    const sections = RUBRIK.slice(1)
+      .map((r) => ({ rubric: r, items: DAFTAR_BERITA.filter((n) => n.kategori === r.key) }))
+      .filter((s) => s.items.length);
+    feed.innerHTML = sections.length ? sections.map((s, i) => `
+      <section class="rubric-section">
+        <div class="rubric-head">
+          <h2>${esc(s.rubric.label)}</h2>
+          <button class="more" data-goto="${s.rubric.key}">查看全部 &gt;</button>
+        </div>
+        ${cardHTML(s.items[0], i, i === 0 ? "最新" : s.rubric.label)}
+        ${otherSlideHTML(s.rubric.key, s.items.slice(1))}
+      </section>`).join("")
+      : `<div class="empty">没有找到相关新闻</div>`;
+    bindSlideCounters();
+    return;
+  }
+
+  /* Halaman rubrik: kartu utama + kolom slide berita lainnya */
+  const items = DAFTAR_BERITA.filter((n) => n.kategori === filter);
+  const rubric = RUBRIK.find((r) => r.key === filter);
+  feed.innerHTML = items.length ? `
+    <section class="rubric-section">
+      <div class="rubric-head"><h2>${esc(rubric ? rubric.label : "")}</h2></div>
+      ${cardHTML(items[0], 0, rubric ? rubric.label : "")}
+      ${otherSlideHTML(filter, items.slice(1))}
+    </section>`
+    : `<div class="empty">没有找到相关新闻</div>`;
+  bindSlideCounters();
+}
+
+function readMedia(item) {
+  if (item.video) {
+    return `<div class="read-media"><video controls playsinline poster="${esc(item.foto[0])}" src="${esc(item.video)}"></video></div>`;
+  }
+  if (item.foto.length > 1) {
+    return `<div class="read-media"><div class="read-track" id="readTrack">
+              ${item.foto.map((f) => `<figure class="read-slide"><img src="${esc(f)}" alt=""></figure>`).join("")}
+            </div></div>
+            <div class="dots" id="readDots">● ○ ○&nbsp;&nbsp;1/${item.foto.length}</div>`;
+  }
+  return `<div class="read-media"><img src="${esc(item.foto[0])}" alt=""></div>`;
+}
+
+function openReading(id, expandTTS) {
+  const item = DAFTAR_BERITA.find((n) => n.id === id);
+  if (!item) return;
+  stopTTS();
+  currentId = id;
+  const sameRubric = DAFTAR_BERITA.filter((n) => n.kategori === item.kategori);
+  const idx = sameRubric.findIndex((n) => n.id === id);
+  const prev = sameRubric[idx - 1];
+  const next = sameRubric[idx + 1];
+  const related = sameRubric.filter((n) => n.id !== id);
+  $("#feed").hidden = true;
+  const box = $("#reading");
+  box.hidden = false;
+  box.innerHTML = `
+    <button class="back-btn" id="backBtn">${ICON.back}返回</button>
+    ${readMedia(item)}
+    <div class="caption">${esc(item.caption)}</div>
+    <div class="tts ${expandTTS ? "open" : ""}" id="ttsBox">
+      <button class="tts-head" id="ttsToggle">
+        <span class="left">${ICON.headphone}朗读新闻</span>
+        <span class="toggle" id="ttsToggleText">${expandTTS ? "收起" : "展开"}</span>
+      </button>
+      <div class="tts-body">
+        <div class="tts-controls">
+          <button id="ttsPlay">播放</button>
+          <button id="ttsPause">暂停</button>
+          <button id="ttsStop">停止</button>
+          ${[0.8, 1, 1.25].map((r) => `<button data-rate="${r}" class="${ttsRate === r ? "on" : ""}">${r}x</button>`).join("")}
+        </div>
+      </div>
+    </div>
+    <h2 class="read-title">${esc(item.judul)}</h2>
+    <div class="meta">${esc(item.tanggal)} · ${esc(LABEL_KATEGORI[item.kategori] || "")} · ${esc(item.sumber)}</div>
+    <div class="body">${item.isi.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("")}</div>
+    <a class="source" style="color:var(--red)" href="${esc(item.linkSumber)}" target="_blank" rel="noopener noreferrer">查看来源文章 &gt;</a>
+    ${adSectionHTML()}
+    ${otherSlideHTML(item.kategori, related, true)}
+    <div class="prevnext">
+      <button id="prevBtn" ${prev ? "" : "disabled"}>上一篇</button>
+      <button id="nextBtn" ${next ? "" : "disabled"}>下一篇</button>
+    </div>`;
+  window.scrollTo({ top: 0 });
+
+  $("#backBtn").addEventListener("click", () => {
+    stopTTS();
+    currentId = null;
+    box.hidden = true;
+    $("#feed").hidden = false;
+    renderFeed();
+  });
+  if (prev) $("#prevBtn").addEventListener("click", () => openReading(prev.id));
+  if (next) $("#nextBtn").addEventListener("click", () => openReading(next.id));
+
+  const track = $("#readTrack");
+  if (track) {
+    track.addEventListener("scroll", () => {
+      const total = item.foto.length;
+      const i = Math.min(total, Math.max(1, Math.round(track.scrollLeft / track.clientWidth) + 1));
+      $("#readDots").innerHTML =
+        Array.from({ length: total }, (_, k) => (k === i - 1 ? "●" : "○")).join(" ") + `&nbsp;&nbsp;${i}/${total}`;
+    }, { passive: true });
+  }
+
+  bindSlideCounters();
+  $("#ttsToggle").addEventListener("click", () => {
+    const t = $("#ttsBox");
+    t.classList.toggle("open");
+    $("#ttsToggleText").textContent = t.classList.contains("open") ? "收起" : "展开";
+  });
+  $("#ttsPlay").addEventListener("click", () => playTTS(item));
+  $("#ttsPause").addEventListener("click", () => {
+    if (speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.pause();
+    else if (speechSynthesis.paused) speechSynthesis.resume();
+  });
+  $("#ttsStop").addEventListener("click", stopTTS);
+  document.querySelectorAll("[data-rate]").forEach((b) => {
+    b.addEventListener("click", () => {
+      ttsRate = parseFloat(b.dataset.rate);
+      document.querySelectorAll("[data-rate]").forEach((x) => x.classList.toggle("on", x === b));
+      if (speechSynthesis.speaking) playTTS(item);
+    });
+  });
+}
+
+function playTTS(item) {
+  stopTTS();
+  const text = item.judul + "。" + item.isi.replace(/\n+/g, " ");
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN";
+  u.rate = ttsRate;
+  const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"));
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+function stopTTS() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+function openComments(id) {
+  commentId = id;
+  renderComments();
+  $("#commentModal").classList.add("open");
+}
+function renderComments() {
+  const list = comments[commentId] || [];
+  $("#commentList").innerHTML = list.length
+    ? list.map((c) => `<div class="comment">${esc(c.text)}<br><small>${esc(c.time)}</small></div>`).join("")
+    : `<div class="empty" style="padding:28px 0">暂无评论，来发表第一条评论吧</div>`;
+}
+
+document.addEventListener("click", async (e) => {
+  const gotoBtn = e.target.closest("[data-goto]");
+  if (gotoBtn) {
+    filter = gotoBtn.dataset.goto;
+    stopTTS();
+    currentId = null;
+    $("#reading").hidden = true;
+    $("#feed").hidden = false;
+    renderNav();
+    renderFeed();
+    if (window.innerWidth <= 640) setSidebar(false);
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const item = DAFTAR_BERITA.find((n) => n.id === btn.dataset.id);
+  if (!item) return;
+  const action = btn.dataset.action;
+  if (action === "read") openReading(item.id);
+  if (action === "comment") openComments(item.id);
+  if (action === "save") {
+    saved.has(item.id) ? saved.delete(item.id) : saved.add(item.id);
+    store.set("hi-saved", [...saved]);
+    toast(saved.has(item.id) ? "已收藏" : "已取消收藏");
+    renderFeed();
+  }
+  if (action === "like") {
+    liked.has(item.id) ? liked.delete(item.id) : liked.add(item.id);
+    store.set("hi-liked", [...liked]);
+    if (liked.has(item.id)) toast("已点赞");
+    renderFeed();
+  }
+  if (action === "share") {
+    const data = { title: item.judul, text: item.judul, url: location.href };
+    if (navigator.share) { try { await navigator.share(data); } catch {} }
+    else window.open("https://wa.me/?text=" + encodeURIComponent(item.judul + " " + location.href), "_blank");
+  }
+});
+
+function setSidebar(open) {
+  $("#app").classList.toggle("closed", !open);
+  const btn = $("#menuBtn");
+  btn.innerHTML = open ? ICON.close : ICON.menu;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
+}
+
+$("#menuBtn").addEventListener("click", () => setSidebar($("#app").classList.contains("closed")));
+$("#searchBtn").addEventListener("click", () => {
+  const bar = $("#searchbar");
+  bar.classList.toggle("open");
+  if (bar.classList.contains("open")) $("#searchInput").focus();
+});
+$("#searchInput").addEventListener("input", (e) => { query = e.target.value; renderFeed(); });
+$("#headphoneBtn").addEventListener("click", () => {
+  if (currentId) {
+    const t = $("#ttsBox");
+    if (t && !t.classList.contains("open")) $("#ttsToggle").click();
+    const item = DAFTAR_BERITA.find((n) => n.id === currentId);
+    if (item) playTTS(item);
+  } else {
+    const first = firstFeedItem();
+    if (first) openReading(first.id, true);
+  }
+});
+$("#darkBtn").addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  store.set("hi-dark", document.body.classList.contains("dark"));
+});
+$("#closeComment").addEventListener("click", () => $("#commentModal").classList.remove("open"));
+$("#commentModal").addEventListener("click", (e) => {
+  if (e.target.id === "commentModal") e.currentTarget.classList.remove("open");
+});
+$("#commentForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $("#commentInput");
+  const text = input.value.trim();
+  if (!text || !commentId) return;
+  comments[commentId] = comments[commentId] || [];
+  comments[commentId].push({ text, time: new Date().toLocaleString("zh-CN") });
+  store.set("hi-comments", comments);
+  input.value = "";
+  renderComments();
+  renderFeed();
+  toast("评论已发送");
+});
+
+/* 初始化 */
+$("#searchBtn").innerHTML = ICON.search;
+$("#headphoneBtn").innerHTML = ICON.headphone;
+$("#darkBtn").innerHTML = ICON.moon;
+if (store.get("hi-dark", false)) document.body.classList.add("dark");
+setSidebar(window.innerWidth > 640);
+renderNav();
+renderFeed();
+</script>
+</body>
+</html>
