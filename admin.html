@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Harian Indonesia</title>
+<link rel="icon" type="image/png" href="logo.png">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;background:#ececec;color:#161616}
+header{background:#fff;border-bottom:1px solid #e7e7e7;padding:12px 16px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+header img{height:48px;width:auto;max-width:62vw;object-fit:contain}
+header .judul{font-weight:700}header .judul span{color:#d92323}
+main{max-width:920px;margin:auto;padding:16px 12px 40px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:20px}label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+input,select,textarea,button{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:#161616}
+textarea{min-height:110px;line-height:1.6}#b_isi{min-height:220px}
+button{background:#d92323;color:#fff;border:0;font-weight:700;cursor:pointer;margin-top:12px}
+button.abu{background:#333}button.putih{background:#fff;color:#d92323;border:1px solid #d92323}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.tabs button{margin:0;background:#fff;color:#333;border:1px solid #ddd}
+.tabs button.aktif{background:#d92323;color:#fff;border-color:#d92323}
+.hidden{display:none!important}.small{font-size:13px;color:#666;line-height:1.6}
+.pesan{background:#fff7e6;border:1px solid #f0d48a;border-radius:10px;padding:12px;margin-bottom:16px;line-height:1.6}
+.item{display:grid;grid-template-columns:110px 1fr;gap:12px;border-top:1px solid #e7e7e7;padding:14px 0}
+.item img{width:110px;height:86px;object-fit:contain;background:#f2f2f2;border-radius:10px}
+.item b{line-height:1.45}.badge{display:inline-block;background:#fdecec;color:#c00;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-right:6px}
+.aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.aksi button{padding:9px;margin-top:8px}
+.check{display:flex;align-items:center;gap:8px;font-weight:400}.check input{width:auto}
+@media(max-width:640px){.row{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.item{grid-template-columns:84px 1fr}.item img{width:84px;height:70px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="HARIAN INDONESIA 印度尼西亚日报">
+  <div class="judul"><span>ADMIN</span><br>Update Website</div>
+</header>
+<main>
+  <div id="pesan" class="pesan hidden"></div>
+
+  <section class="card" id="loginBox">
+    <h2>Login Admin</h2>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username" placeholder="Email admin">
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p class="small">Akun dibuat di Supabase: Authentication, Users, Add user.</p>
+  </section>
+
+  <div id="appBox" class="hidden">
+    <div class="tabs">
+      <button data-tab="berita" class="aktif" onclick="bukaTab('berita')">Berita</button>
+      <button data-tab="iklan" onclick="bukaTab('iklan')">Iklan</button>
+      <button data-tab="rubrik" onclick="bukaTab('rubrik')">Rubrik / Menu</button>
+      <button data-tab="pengaturan" onclick="bukaTab('pengaturan')">ePaper</button>
+    </div>
+
+    <!-- BERITA -->
+    <section id="tab-berita">
+      <div class="card">
+        <h2 id="b_formTitle">Tambah Berita</h2>
+        <input type="hidden" id="b_id">
+        <div class="row">
+          <div><label>Rubrik</label><select id="b_kategori"></select></div>
+          <div><label>Status</label>
+            <select id="b_status"><option value="publish">Publish, langsung tampil</option><option value="draft">Draft, belum tampil</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Tanggal tampil</label><input id="b_tanggal" type="date"></div>
+          <div><label>Tanggal dan jam urutan</label><input id="b_published" type="datetime-local"></div>
+        </div>
+        <p class="small">Berita publish paling baru di tiap rubrik jadi kartu utama. Berita berikutnya otomatis masuk slide berita lainnya.</p>
+        <button class="putih" type="button" onclick="jadikanPalingAtas()">Jadikan paling atas sekarang</button>
+
+        <label>Judul Mandarin</label>
+        <input id="b_judul" placeholder="新闻标题">
+        <label>Ringkasan Mandarin</label>
+        <textarea id="b_ringkasan" placeholder="新闻摘要"></textarea>
+
+        <label>Upload foto</label>
+        <input id="b_fotoFile" type="file" accept="image/*" multiple>
+        <p class="small">Pilih 1 foto untuk tampil penuh. Pilih lebih dari 1 foto untuk slide. Untuk berita video, foto pertama jadi sampul video.</p>
+        <label>URL foto yang sudah ada, satu baris satu foto</label>
+        <textarea id="b_fotoUrl" placeholder="foto/contoh.jpg"></textarea>
+        <label>Caption foto</label>
+        <input id="b_caption" placeholder="图片说明">
+
+        <label>Video, kosongkan jika bukan berita video</label>
+        <input id="b_video" placeholder="URL video MP4">
+        <label>Atau upload video</label>
+        <input id="b_videoFile" type="file" accept="video/*">
+
+        <label>Isi berita Mandarin</label>
+        <textarea id="b_isi" placeholder="新闻内容。 Pisahkan paragraf dengan satu baris kosong."></textarea>
+        <div class="row">
+          <div><label>Sumber</label><input id="b_sumber" value="印度尼西亚日报"></div>
+          <div><label>Link sumber</label><input id="b_link" value="https://harian-indonesia.com/"></div>
+        </div>
+        <div class="row">
+          <div><label>Angka suka awal</label><input id="b_suka" type="number" min="0" value="0"></div>
+          <div><label>Angka komentar awal</label><input id="b_komentar" type="number" min="0" value="0"></div>
+        </div>
+        <button onclick="simpanBerita()">Simpan Berita</button>
+        <button class="abu" onclick="resetBerita()">Bersihkan Form</button>
+      </div>
+
+      <div class="card">
+        <h2>Daftar Berita</h2>
+        <div class="row">
+          <select id="filterKategori" onchange="renderBerita()"><option value="">Semua rubrik</option></select>
+          <input id="cariBerita" placeholder="Cari judul" oninput="renderBerita()">
+        </div>
+        <div id="daftarBerita"></div>
+      </div>
+    </section>
+
+    <!-- IKLAN -->
+    <section id="tab-iklan" class="hidden">
+      <div class="card">
+        <h2 id="i_formTitle">Tambah Iklan</h2>
+        <p class="small">Iklan tampil 2 kolom di bawah isi berita. Urutan 1 dan 2 tampil paling dulu.</p>
+        <input type="hidden" id="i_id">
+        <label>Judul iklan</label><input id="i_judul" placeholder="广告标题">
+        <label>Teks iklan</label><textarea id="i_teks" placeholder="广告文字"></textarea>
+        <label>Tulisan tombol</label><input id="i_tombol" value="点击查看">
+        <label>Upload foto iklan</label><input id="i_fotoFile" type="file" accept="image/*">
+        <label>Atau URL foto iklan</label><input id="i_fotoUrl" placeholder="foto/iklan.jpg">
+        <label>Link tujuan</label><input id="i_link" placeholder="https://">
+        <div class="row">
+          <div><label>Urutan</label><input id="i_urutan" type="number" value="1"></div>
+          <div><label>Status</label><select id="i_aktif"><option value="true">Aktif</option><option value="false">Tidak aktif</option></select></div>
+        </div>
+        <button onclick="simpanIklan()">Simpan Iklan</button>
+        <button class="abu" onclick="resetIklan()">Bersihkan Form</button>
+      </div>
+      <div class="card"><h2>Daftar Iklan</h2><div id="daftarIklan"></div></div>
+    </section>
+
+    <!-- RUBRIK -->
+    <section id="tab-rubrik" class="hidden">
+      <div class="card">
+        <h2 id="r_formTitle">Tambah Rubrik / Menu</h2>
+        <p class="small">Menu 首页 dan 电子报 tetap. Rubrik di sini muncul otomatis di menu samping website dan Android.</p>
+        <label>Kode rubrik, huruf kecil tanpa spasi</label>
+        <input id="r_key" placeholder="contoh: olahraga">
+        <div class="row">
+          <div><label>Nama Mandarin</label><input id="r_label_zh" placeholder="体育"></div>
+          <div><label>Nama Indonesia</label><input id="r_label_id" placeholder="Olahraga"></div>
+        </div>
+        <div class="row">
+          <div><label>Ikon</label>
+            <select id="r_icon">
+              <option value="newspaper">Koran</option><option value="pin">Pin lokasi</option>
+              <option value="globe">Bola dunia</option><option value="chart">Grafik</option>
+              <option value="users">Orang / komunitas</option><option value="home">Rumah</option>
+            </select>
+          </div>
+          <div><label>Urutan menu</label><input id="r_urutan" type="number" value="5"></div>
+        </div>
+        <label class="check"><input id="r_aktif" type="checkbox" checked> Aktif, tampil di menu</label>
+        <button onclick="simpanRubrik()">Simpan Rubrik</button>
+        <button class="abu" onclick="resetRubrik()">Bersihkan Form</button>
+      </div>
+      <div class="card"><h2>Daftar Rubrik</h2><div id="daftarRubrik"></div></div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="tab-pengaturan" class="hidden">
+      <div class="card">
+        <h2>Pengaturan ePaper</h2>
+        <label>Tulisan menu ePaper</label>
+        <input id="p_epaper_label" value="电子报">
+        <label>Link ePaper</label>
+        <input id="p_epaper_url" placeholder="https://">
+        <button onclick="simpanPengaturan()">Simpan Pengaturan</button>
+      </div>
+    </section>
+
+    <button class="abu" onclick="logout()">Logout</button>
+  </div>
+</main>
+
+<script>
+const cfg = window.SUPABASE_CONFIG || {};
+const configSiap = cfg.url && cfg.anonKey && !cfg.url.includes("GANTI") && !cfg.anonKey.includes("GANTI");
+const db = configSiap && window.supabase ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let semuaBerita = [], semuaIklan = [], semuaRubrik = [];
+
+function pesan(teks) {
+  const el = $("pesan");
+  el.textContent = teks;
+  el.classList.remove("hidden");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function bukaTab(nama) {
+  ["berita","iklan","rubrik","pengaturan"].forEach((t) => {
+    $("tab-" + t).classList.toggle("hidden", t !== nama);
+  });
+  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("aktif", b.dataset.tab === nama));
+}
+function nilaiTanggalLokal(d) {
+  const p = (n) => String(n).padStart(2,"0");
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function jadikanPalingAtas() {
+  const sekarang = new Date();
+  $("b_tanggal").value = nilaiTanggalLokal(sekarang).slice(0,10);
+  $("b_published").value = nilaiTanggalLokal(sekarang);
+}
+
+async function cekLogin() {
+  if (!db) {
+    pesan("config.js belum diisi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY dulu, lalu refresh halaman ini.");
+    return;
+  }
+  const hasil = await db.auth.getSession();
+  const masuk = !!(hasil.data && hasil.data.session);
+  $("loginBox").classList.toggle("hidden", masuk);
+  $("appBox").classList.toggle("hidden", !masuk);
+  if (masuk) {
+    resetBerita(); resetIklan(); resetRubrik();
+    await muatSemua();
+  }
+}
+async function login() {
+  if (!db) return pesan("config.js belum diisi.");
+  const hasil = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
+  if (hasil.error) alert(hasil.error.message); else cekLogin();
+}
+async function logout() { await db.auth.signOut(); cekLogin(); }
+
+async function muatSemua() {
+  const hasil = await Promise.all([
+    db.from("rubrik").select("*").order("urutan",{ascending:true}),
+    db.from("berita").select("*").order("published_at",{ascending:false}),
+    db.from("iklan").select("*").order("urutan",{ascending:true}),
+    db.from("pengaturan").select("*")
+  ]);
+  for (const r of hasil) if (r.error) { pesan("Gagal memuat database: " + r.error.message); return; }
+  semuaRubrik = hasil[0].data || [];
+  semuaBerita = hasil[1].data || [];
+  semuaIklan = hasil[2].data || [];
+  (hasil[3].data || []).forEach((p) => {
+    if (p.kunci === "epaper_url") $("p_epaper_url").value = p.nilai || "";
+    if (p.kunci === "epaper_label") $("p_epaper_label").value = p.nilai || "电子报";
+  });
+  renderPilihanRubrik(); renderBerita(); renderIklan(); renderRubrik();
+}
+
+function renderPilihanRubrik() {
+  const pilihan = semuaRubrik.map((r) =>
+    '<option value="' + esc(r.key) + '">' + esc(r.label_zh) + " " + esc(r.label_id || "") + "</option>").join("");
+  const kategoriSekarang = $("b_kategori").value;
+  $("b_kategori").innerHTML = pilihan;
+  if (kategoriSekarang) $("b_kategori").value = kategoriSekarang;
+  const filterSekarang = $("filterKategori").value;
+  $("filterKategori").innerHTML = '<option value="">Semua rubrik</option>' + pilihan;
+  $("filterKategori").value = filterSekarang;
+}
+function namaRubrik(key) {
+  const r = semuaRubrik.find((x) => x.key === key);
+  return r ? r.label_zh + " " + (r.label_id || "") : key;
+}
+
+async function uploadFile(file, folder) {
+  const namaAman = file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+  const path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" + namaAman;
+  const hasil = await db.storage.from("media-berita").upload(path, file);
+  if (hasil.error) throw hasil.error;
+  return db.storage.from("media-berita").getPublicUrl(path).data.publicUrl;
+}
+async function uploadBanyak(files, folder) {
+  const urls = [];
+  for (const file of files) urls.push(await uploadFile(file, folder));
+  return urls;
+}
+
+/* ===== BERITA ===== */
+function resetBerita() {
+  ["b_id","b_judul","b_ringkasan","b_fotoUrl","b_caption","b_video","b_isi"].forEach((id) => $(id).value = "");
+  $("b_fotoFile").value = ""; $("b_videoFile").value = "";
+  $("b_sumber").value = "印度尼西亚日报";
+  $("b_link").value = "https://harian-indonesia.com/";
+  $("b_suka").value = 0; $("b_komentar").value = 0;
+  $("b_status").value = "publish";
+  $("b_formTitle").textContent = "Tambah Berita";
+  jadikanPalingAtas();
+}
+async function simpanBerita() {
+  try {
+    pesan("Menyimpan berita...");
+    const fotoLama = $("b_fotoUrl").value.split("\n").map((x) => x.trim()).filter(Boolean);
+    const fotoBaru = await uploadBanyak($("b_fotoFile").files, "berita");
+    const foto = fotoLama.concat(fotoBaru);
+    let video = $("b_video").value.trim();
+    if ($("b_videoFile").files[0]) video = await uploadFile($("b_videoFile").files[0], "video");
+
+    const data = {
+      kategori: $("b_kategori").value,
+      tanggal: $("b_tanggal").value || null,
+      published_at: $("b_published").value ? new Date($("b_published").value).toISOString() : new Date().toISOString(),
+      judul: $("b_judul").value.trim(),
+      ringkasan: $("b_ringkasan").value.trim(),
+      foto: foto,
+      caption: $("b_caption").value.trim(),
+      isi: $("b_isi").value.trim(),
+      sumber: $("b_sumber").value.trim(),
+      link_sumber: $("b_link").value.trim(),
+      video: video || null,
+      suka: Number($("b_suka").value || 0),
+      komentar: Number($("b_komentar").value || 0),
+      status: $("b_status").value
+    };
+    if (!data.kategori) return pesan("Rubrik belum ada. Buat rubrik dulu di tab Rubrik / Menu.");
+    if (!data.judul) return pesan("Judul wajib diisi.");
+    if (!data.foto.length) return pesan("Foto wajib ada. Upload foto atau isi URL foto.");
+    if (!data.isi) return pesan("Isi berita wajib diisi.");
+
+    let hasil;
+    if ($("b_id").value) {
+      hasil = await db.from("berita").update(data).eq("id", $("b_id").value);
+    } else {
+      data.id = "b" + Date.now().toString(36);
+      hasil = await db.from("berita").insert(data);
+    }
+    if (hasil.error) throw hasil.error;
+    pesan("Berita berhasil disimpan. Website dan Android sudah ikut update.");
+    resetBerita();
+    await muatSemua();
+  } catch (e) { pesan("Gagal menyimpan: " + e.message); }
+}
+function renderBerita() {
+  const filter = $("filterKategori").value;
+  const cari = $("cariBerita").value.trim();
+  const daftar = semuaBerita.filter((b) =>
+    (!filter || b.kategori === filter) && (!cari || (b.judul || "").includes(cari)));
+  $("daftarBerita").innerHTML = daftar.length ? daftar.map((b) => {
+    const idx = semuaBerita.indexOf(b);
+    const foto = Array.isArray(b.foto) && b.foto[0] ? b.foto[0] : "logo.png";
+    return '<div class="item"><img src="' + esc(foto) + '" alt="">' +
+      '<div><span class="badge">' + esc(namaRubrik(b.kategori)) + '</span>' +
+      '<span class="badge">' + esc(b.status) + '</span>' +
+      (b.video ? '<span class="badge">视频</span>' : '') +
+      (Array.isArray(b.foto) && b.foto.length > 1 ? '<span class="badge">Slide ' + b.foto.length + ' foto</span>' : '') +
+      '<div><b>' + esc(b.judul) + '</b></div>' +
+      '<div class="small">' + esc(b.tanggal || "") + '</div>' +
+      '<div class="aksi"><button class="abu" onclick="editBerita(' + idx + ')">Edit</button>' +
+      '<button onclick="hapusBerita(\'' + esc(b.id) + '\')">Hapus</button></div></div></div>';
+  }).join("") : '<p class="small">Belum ada berita.</p>';
+}
+function editBerita(idx) {
+  const b = semuaBerita[idx];
+  $("b_id").value = b.id;
+  $("b_kategori").value = b.kategori || "";
+  $("b_status").value = b.status || "publish";
+  $("b_tanggal").value = (b.tanggal || "").slice(0,10);
+  $("b_published").value = b.published_at ? nilaiTanggalLokal(new Date(b.published_at)) : "";
+  $("b_judul").value = b.judul || "";
+  $("b_ringkasan").value = b.ringkasan || "";
+  $("b_fotoUrl").value = Array.isArray(b.foto) ? b.foto.join("\n") : "";
+  $("b_fotoFile").value = "";
+  $("b_caption").value = b.caption || "";
+  $("b_video").value = b.video || "";
+  $("b_videoFile").value = "";
+  $("b_isi").value = b.isi || "";
+  $("b_sumber").value = b.sumber || "";
+  $("b_link").value = b.link_sumber || "";
+  $("b_suka").value = b.suka || 0;
+  $("b_komentar").value = b.komentar || 0;
+  $("b_formTitle").textContent = "Edit Berita";
+  bukaTab("berita");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+async function hapusBerita(id) {
+  if (!confirm("Hapus berita ini?")) return;
+  const hasil = await db.from("berita").delete().eq("id", id);
+  if (hasil.error) pesan("Gagal hapus: " + hasil.error.message);
+  else { pesan("Berita dihapus."); await muatSemua(); }
+}
+
+/* ===== IKLAN ===== */
+function resetIklan() {
+  ["i_id","i_judul","i_teks","i_fotoUrl","i_link"].forEach((id) => $(id).value = "");
+  $("i_fotoFile").value = "";
+  $("i_tombol").value = "点击查看";
+  $("i_urutan").value = semuaIklan.length + 1;
+  $("i_aktif").value = "true";
+  $("i_formTitle").textContent = "Tambah Iklan";
+}
+async function simpanIklan() {
+  try {
+    pesan("Menyimpan iklan...");
+    let foto = $("i_fotoUrl").value.trim();
+    if ($("i_fotoFile").files[0]) foto = await uploadFile($("i_fotoFile").files[0], "iklan");
+    const data = {
+      judul: $("i_judul").value.trim(), teks: $("i_teks").value.trim(),
+      tombol: $("i_tombol").value.trim() || "点击查看", foto: foto,
+      link: $("i_link").value.trim(), urutan: Number($("i_urutan").value || 1),
+      aktif: $("i_aktif").value === "true"
+    };
+    if (!data.judul) return pesan("Judul iklan wajib diisi.");
+    if (!data.foto) return pesan("Foto iklan wajib ada.");
+    let hasil;
+    if ($("i_id").value) hasil = await db.from("iklan").update(data).eq("id", $("i_id").value);
+    else { data.id = "iklan-" + Date.now().toString(36); hasil = await db.from("iklan").insert(data); }
+    if (hasil.error) throw hasil.error;
+    pesan("Iklan berhasil disimpan.");
+    resetIklan(); await muatSemua();
+  } catch (e) { pesan("Gagal menyimpan iklan: " + e.message); }
+}
+function renderIklan() {
+  $("daftarIklan").innerHTML = semuaIklan.length ? semuaIklan.map((a, idx) =>
+    '<div class="item"><img src="' + esc(a.foto || "logo.png") + '" alt="">' +
+    '<div><span class="badge">Urutan ' + esc(a.urutan) + '</span>' +
+    '<span class="badge">' + (a.aktif ? "Aktif" : "Tidak aktif") + '</span>' +
+    '<div><b>' + esc(a.judul) + '</b></div><div class="small">' + esc(a.teks || "") + '</div>' +
+    '<div class="aksi"><button class="abu" onclick="editIklan(' + idx + ')">Edit</button>' +
+    '<button onclick="hapusIklan(\'' + esc(a.id) + '\')">Hapus</button></div></div></div>'
+  ).join("") : '<p class="small">Belum ada iklan.</p>';
+}
+function editIklan(idx) {
+  const a = semuaIklan[idx];
+  $("i_id").value = a.id; $("i_judul").value = a.judul || "";
+  $("i_teks").value = a.teks || ""; $("i_tombol").value = a.tombol || "点击查看";
+  $("i_fotoUrl").value = a.foto || ""; $("i_fotoFile").value = "";
+  $("i_link").value = a.link || ""; $("i_urutan").value = a.urutan || 1;
+  $("i_aktif").value = String(!!a.aktif);
+  $("i_formTitle").textContent = "Edit Iklan";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+async function hapusIklan(id) {
+  if (!confirm("Hapus iklan ini?")) return;
+  const hasil = await db.from("iklan").delete().eq("id", id);
+  if (hasil.error) pesan("Gagal hapus: " + hasil.error.message);
+  else { pesan("Iklan dihapus."); await muatSemua(); }
+}
+
+/* ===== RUBRIK ===== */
+function resetRubrik() {
+  $("r_key").value = ""; $("r_key").disabled = false;
+  $("r_label_zh").value = ""; $("r_label_id").value = "";
+  $("r_icon").value = "newspaper";
+  $("r_urutan").value = semuaRubrik.length + 1;
+  $("r_aktif").checked = true;
+  $("r_formTitle").textContent = "Tambah Rubrik / Menu";
+}
+async function simpanRubrik() {
+  try {
+    const key = $("r_key").value.trim().toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(key)) return pesan("Kode rubrik hanya huruf kecil, angka, dan tanda hubung. Contoh: olahraga");
+    const data = {
+      key: key, label_zh: $("r_label_zh").value.trim(),
+      label_id: $("r_label_id").value.trim(), icon: $("r_icon").value,
+      urutan: Number($("r_urutan").value || 1), aktif: $("r_aktif").checked
+    };
+    if (!data.label_zh) return pesan("Nama Mandarin wajib diisi.");
+    const hasil = await db.from("rubrik").upsert(data, {onConflict:"key"});
+    if (hasil.error) throw hasil.error;
+    pesan("Rubrik berhasil disimpan. Menu website ikut berubah.");
+    resetRubrik(); await muatSemua();
+  } catch (e) { pesan("Gagal menyimpan rubrik: " + e.message); }
+}
+function renderRubrik() {
+  $("daftarRubrik").innerHTML = semuaRubrik.length ? semuaRubrik.map((r, idx) =>
+    '<div class="item" style="grid-template-columns:1fr"><div>' +
+    '<span class="badge">Urutan ' + esc(r.urutan) + '</span>' +
+    '<span class="badge">' + (r.aktif ? "Aktif" : "Tidak aktif") + '</span>' +
+    '<div><b>' + esc(r.label_zh) + " " + esc(r.label_id || "") + '</b></div>' +
+    '<div class="small">Kode: ' + esc(r.key) + '</div>' +
+    '<div class="aksi"><button class="abu" onclick="editRubrik(' + idx + ')">Edit</button>' +
+    '<button onclick="hapusRubrik(\'' + esc(r.key) + '\')">Hapus</button></div></div></div>'
+  ).join("") : '<p class="small">Belum ada rubrik.</p>';
+}
+function editRubrik(idx) {
+  const r = semuaRubrik[idx];
+  $("r_key").value = r.key; $("r_key").disabled = true;
+  $("r_label_zh").value = r.label_zh || "";
+  $("r_label_id").value = r.label_id || "";
+  $("r_icon").value = r.icon || "newspaper";
+  $("r_urutan").value = r.urutan || 1;
+  $("r_aktif").checked = !!r.aktif;
+  $("r_formTitle").textContent = "Edit Rubrik / Menu";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+async function hapusRubrik(key) {
+  if (!confirm("Hapus rubrik ini? Rubrik yang masih punya berita tidak bisa dihapus. Matikan saja status aktifnya.")) return;
+  const hasil = await db.from("rubrik").delete().eq("key", key);
+  if (hasil.error) pesan("Tidak bisa dihapus: " + hasil.error.message);
+  else { pesan("Rubrik dihapus."); await muatSemua(); }
+}
+
+/* ===== PENGATURAN ===== */
+async function simpanPengaturan() {
+  const hasil = await db.from("pengaturan").upsert([
+    {kunci:"epaper_label", nilai:$("p_epaper_label").value.trim() || "电子报"},
+    {kunci:"epaper_url", nilai:$("p_epaper_url").value.trim()}
+  ], {onConflict:"kunci"});
+  if (hasil.error) pesan("Gagal menyimpan: " + hasil.error.message);
+  else pesan("Pengaturan ePaper berhasil disimpan.");
+}
+
+cekLogin();
+</script>
+</body>
+</html>

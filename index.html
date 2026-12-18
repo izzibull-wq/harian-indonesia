@@ -200,26 +200,16 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ============================================================
-   EDIT BERITA DI SINI
-   Cara update harian:
-   1. Copy satu blok berita { ... }, paste paling atas.
-   2. Ganti id (harus beda), kategori, tanggal, judul,
-      ringkasan, foto, caption, isi, sumber, linkSumber.
-   3. kategori pilihan: "nasional" | "internasional" |
-      "ekonomi" | "komunitas"
-   4. Satu foto  : foto: ["foto/namafoto.jpg"]
-      Slide foto : foto: ["foto/a.jpg", "foto/b.jpg"]
-      Video      : tambah video: "video/namavideo.mp4",
-                   foto tetap diisi untuk gambar sampul.
-   5. Simpan file, upload index.html + folder foto.
-   6. Berita paling atas di tiap kategori jadi kartu utama.
-      Berita berikutnya dalam kategori yang sama otomatis
-      masuk kolom slide "其他新闻" (berita lainnya)
-      di rubrik tersebut. Tidak perlu setting tambahan.
+   DATA DARI DATABASE SUPABASE
+   Update berita lewat admin.html, bukan edit file ini lagi.
+   Data di bawah hanya cadangan tampilan sebelum config.js
+   diisi dan database tersambung.
    ============================================================ */
-const DAFTAR_BERITA = [
+const DATA_CONTOH_BERITA = [
   {
     id: "20261217-01",
     kategori: "internasional",
@@ -438,15 +428,12 @@ const DAFTAR_BERITA = [
     komentar: 3
   }
 ];
-/* ================= SELESAI EDIT BERITA ================= */
+/* ================= SELESAI DATA CONTOH BERITA ================= */
+let DAFTAR_BERITA = DATA_CONTOH_BERITA;
 
-/* ============================================================
-   EDIT IKLAN DI SINI (iklan 2 kolom di bawah berita)
-   Ganti judul, teks, tombol, foto, dan link tiap iklan.
-   Mau tambah iklan: copy satu blok { ... }.
-   Foto iklan masukkan ke folder foto.
-   ============================================================ */
-const DAFTAR_IKLAN = [
+/* Iklan juga diambil dari database dan diupdate lewat admin.html.
+   Data di bawah hanya cadangan sebelum database tersambung. */
+const DATA_CONTOH_IKLAN = [
   {
     judul: "在线学中文",
     teks: "免费试听一节课，在家也能学好汉语",
@@ -462,16 +449,19 @@ const DAFTAR_IKLAN = [
     link: "https://harian-indonesia.com/"
   }
 ];
-/* ================= SELESAI EDIT IKLAN ================= */
+/* ================= SELESAI DATA CONTOH IKLAN ================= */
+let DAFTAR_IKLAN = DATA_CONTOH_IKLAN;
 
-const RUBRIK = [
+let RUBRIK = [
   { key: "home", label: "首页", icon: "home" },
   { key: "nasional", label: "国内", icon: "pin" },
   { key: "internasional", label: "国际与中国", icon: "globe" },
   { key: "ekonomi", label: "经济", icon: "chart" },
   { key: "komunitas", label: "社区", icon: "users" }
 ];
-const LABEL_KATEGORI = { nasional: "国内", internasional: "国际与中国", ekonomi: "经济", komunitas: "社区" };
+let LABEL_KATEGORI = { nasional: "国内", internasional: "国际与中国", ekonomi: "经济", komunitas: "社区" };
+let EPAPER_URL = "https://harian-indonesia.com/";
+let EPAPER_LABEL = "电子报";
 
 const ICON = {
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
@@ -531,7 +521,7 @@ function renderNav() {
   $("#rubricNav").innerHTML =
     RUBRIK.map((r) => `<button data-rubric="${r.key}" class="${filter === r.key ? "active" : ""}">${ICON[r.icon]}<span>${r.label}</span></button>`).join("") +
     `<div class="divider"></div>
-     <a class="epaper" href="https://harian-indonesia.com/" target="_blank" rel="noopener noreferrer">${ICON.newspaper}<span>电子报</span></a>`;
+     <a class="epaper" href="${esc(EPAPER_URL)}" target="_blank" rel="noopener noreferrer">${ICON.newspaper}<span>${esc(EPAPER_LABEL)}</span></a>`;
   document.querySelectorAll("[data-rubric]").forEach((btn) => {
     btn.addEventListener("click", () => {
       filter = btn.dataset.rubric;
@@ -916,6 +906,63 @@ $("#commentForm").addEventListener("submit", (e) => {
   toast("评论已发送");
 });
 
+
+/* ===== AMBIL DATA DARI SUPABASE ===== */
+function formatTanggal(t) {
+  if (!t) return "";
+  const p = String(t).slice(0, 10).split("-");
+  if (p.length !== 3) return String(t);
+  return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+}
+async function muatDatabase() {
+  const cfg = window.SUPABASE_CONFIG || {};
+  if (!cfg.url || !cfg.anonKey || cfg.url.includes("GANTI") || cfg.anonKey.includes("GANTI")) return;
+  if (!window.supabase) return;
+  try {
+    const db = window.supabase.createClient(cfg.url, cfg.anonKey);
+    const hasil = await Promise.all([
+      db.from("rubrik").select("*").eq("aktif", true).order("urutan", { ascending: true }),
+      db.from("berita").select("*").eq("status", "publish").order("published_at", { ascending: false }),
+      db.from("iklan").select("*").eq("aktif", true).order("urutan", { ascending: true }),
+      db.from("pengaturan").select("*")
+    ]);
+    const rubrikRes = hasil[0], beritaRes = hasil[1], iklanRes = hasil[2], pengaturanRes = hasil[3];
+    if (beritaRes.error) throw beritaRes.error;
+    if (!rubrikRes.error && rubrikRes.data) {
+      RUBRIK = [{ key: "home", label: "首页", icon: "home" }].concat(
+        rubrikRes.data.map((r) => ({ key: r.key, label: r.label_zh || r.label_id || r.key, icon: r.icon || "newspaper" }))
+      );
+      LABEL_KATEGORI = {};
+      rubrikRes.data.forEach((r) => { LABEL_KATEGORI[r.key] = r.label_zh || r.label_id || r.key; });
+    }
+    DAFTAR_BERITA = (beritaRes.data || []).map((b) => ({
+      id: String(b.id), kategori: b.kategori,
+      tanggal: formatTanggal(b.tanggal || b.published_at),
+      judul: b.judul || "", ringkasan: b.ringkasan || "",
+      foto: Array.isArray(b.foto) && b.foto.length ? b.foto : ["logo.png"],
+      caption: b.caption || "", isi: b.isi || "", sumber: b.sumber || "",
+      linkSumber: b.link_sumber || "#", video: b.video || undefined,
+      suka: b.suka || 0, komentar: b.komentar || 0
+    }));
+    if (!iklanRes.error && iklanRes.data) {
+      DAFTAR_IKLAN = iklanRes.data.map((a) => ({
+        judul: a.judul || "", teks: a.teks || "", tombol: a.tombol || "点击查看",
+        foto: a.foto || "logo.png", link: a.link || "#"
+      }));
+    }
+    if (!pengaturanRes.error && pengaturanRes.data) {
+      pengaturanRes.data.forEach((p) => {
+        if (p.kunci === "epaper_url" && p.nilai) EPAPER_URL = p.nilai;
+        if (p.kunci === "epaper_label" && p.nilai) EPAPER_LABEL = p.nilai;
+      });
+    }
+    renderNav();
+    if (!currentId) renderFeed();
+  } catch (e) {
+    console.warn("Database belum tersambung, memakai data contoh.", e);
+  }
+}
+
 /* 初始化 */
 $("#searchBtn").innerHTML = ICON.search;
 $("#headphoneBtn").innerHTML = ICON.headphone;
@@ -924,6 +971,7 @@ if (store.get("hi-dark", false)) document.body.classList.add("dark");
 setSidebar(window.innerWidth > 640);
 renderNav();
 renderFeed();
+muatDatabase();
 </script>
 </body>
 </html>
