@@ -85,7 +85,8 @@ button.abu{background:#333}button.putih{background:#fff;color:#d92323;border:1px
 
         <label>Upload foto</label>
         <input id="b_fotoFile" type="file" accept="image/*" multiple>
-        <p class="small">Pilih 1 foto untuk tampil penuh. Pilih lebih dari 1 foto untuk slide. Untuk berita video, foto pertama jadi sampul video.</p>
+        <p class="small" id="b_fotoInfo">Belum ada foto baru dipilih.</p>
+        <p class="small">Pilih 1 foto untuk tampil penuh. Pilih lebih dari 1 foto untuk slide. Boleh pilih berkali-kali, foto akan terkumpul. Untuk berita video, foto pertama jadi sampul video.</p>
         <label>URL foto yang sudah ada, satu baris satu foto</label>
         <textarea id="b_fotoUrl" placeholder="foto/contoh.jpg"></textarea>
         <label>Caption foto</label>
@@ -193,6 +194,7 @@ const db = configSiap && window.supabase ? window.supabase.createClient(cfg.url,
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let semuaBerita = [], semuaIklan = [], semuaRubrik = [];
+let fotoDipilih = [];
 
 function pesan(teks) {
   const el = $("pesan");
@@ -286,7 +288,7 @@ async function uploadBanyak(files, folder) {
 /* ===== BERITA ===== */
 function resetBerita() {
   ["b_id","b_judul","b_ringkasan","b_fotoUrl","b_caption","b_video","b_isi"].forEach((id) => $(id).value = "");
-  $("b_fotoFile").value = ""; $("b_videoFile").value = "";
+  $("b_fotoFile").value = ""; $("b_videoFile").value = ""; fotoDipilih = []; tampilInfoFoto();
   $("b_sumber").value = "印度尼西亚日报";
   $("b_link").value = "https://harian-indonesia.com/";
   $("b_suka").value = 0; $("b_komentar").value = 0;
@@ -298,7 +300,7 @@ async function simpanBerita() {
   try {
     pesan("Menyimpan berita...");
     const fotoLama = $("b_fotoUrl").value.split("\n").map((x) => x.trim()).filter(Boolean);
-    const fotoBaru = await uploadBanyak($("b_fotoFile").files, "berita");
+    const fotoBaru = await uploadBanyak(fotoDipilih, "berita");
     const foto = fotoLama.concat(fotoBaru);
     let video = $("b_video").value.trim();
     if ($("b_videoFile").files[0]) video = await uploadFile($("b_videoFile").files[0], "video");
@@ -366,7 +368,7 @@ function editBerita(idx) {
   $("b_judul").value = b.judul || "";
   $("b_ringkasan").value = b.ringkasan || "";
   $("b_fotoUrl").value = Array.isArray(b.foto) ? b.foto.join("\n") : "";
-  $("b_fotoFile").value = "";
+  $("b_fotoFile").value = ""; fotoDipilih = []; tampilInfoFoto();
   $("b_caption").value = b.caption || "";
   $("b_video").value = b.video || "";
   $("b_videoFile").value = "";
@@ -506,6 +508,19 @@ async function simpanPengaturan() {
   if (hasil.error) pesan("Gagal menyimpan: " + hasil.error.message);
   else pesan("Pengaturan ePaper berhasil disimpan.");
 }
+
+function tampilInfoFoto() {
+  const el = $("b_fotoInfo");
+  if (!el) return;
+  el.textContent = fotoDipilih.length
+    ? fotoDipilih.length + " foto baru dipilih: " + fotoDipilih.map((f) => f.name).join(", ")
+    : "Belum ada foto baru dipilih.";
+}
+$("b_fotoFile").addEventListener("change", (e) => {
+  fotoDipilih = fotoDipilih.concat(Array.from(e.target.files || []));
+  e.target.value = "";
+  tampilInfoFoto();
+});
 
 cekLogin();
 </script>

@@ -46,17 +46,18 @@
   .card{position:relative;height:min(560px,calc(100dvh - 106px));min-height:460px;border-radius:22px;overflow:hidden;margin-bottom:16px;background:#222222;color:#ffffff}
   .media{position:absolute;inset:0}
   .media img{width:100%;height:100%;object-fit:cover;display:block}
-  .slide-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .slide-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;cursor:grab;user-select:none}
   .slide-track::-webkit-scrollbar{display:none}
-  .slide{min-width:100%;scroll-snap-align:start}
-  .slide img{width:100%;height:100%;object-fit:cover;display:block}
+  .slide{flex:0 0 100%;min-width:100%;scroll-snap-align:start}
+  .slide img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
   .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.25) 55%,rgba(0,0,0,0));pointer-events:none}
-  .badge{position:absolute;top:14px;left:14px;z-index:3;background:linear-gradient(90deg,#f97316,#dc2626);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
-  .date{position:absolute;top:14px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:999px;font-size:12px}
-  .counter{position:absolute;top:52px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:999px;font-size:12px}
+  .badge{pointer-events:none;position:absolute;top:14px;left:14px;z-index:3;background:linear-gradient(90deg,#f97316,#dc2626);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
+  .date{pointer-events:none;position:absolute;top:14px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:999px;font-size:12px}
+  .counter{pointer-events:none;position:absolute;top:52px;right:14px;z-index:3;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:999px;font-size:12px}
   .play-badge{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:3;width:64px;height:64px;border-radius:50%;background:rgba(217,35,35,.92);display:grid;place-items:center}
   .play-badge svg{width:28px;height:28px;margin-left:3px}
-  .card-text{position:absolute;left:16px;right:84px;bottom:16px;z-index:3}
+  .card-text{pointer-events:none;position:absolute;left:16px;right:84px;bottom:16px;z-index:3}
+  .card-text a,.card-text button{pointer-events:auto}
   .card-text h2{margin:0 0 8px;font-size:24px;line-height:1.35}
   .card-text p{margin:0 0 10px;font-size:14px;line-height:1.6;color:#eeeeee;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .source{font-size:14px;text-underline-offset:3px}
@@ -94,10 +95,10 @@
   .read-media{border-radius:18px;overflow:hidden;background:#111111}
   .read-media>img{width:100%;max-height:68dvh;object-fit:contain;display:block}
   .read-media video{width:100%;max-height:68dvh;display:block;background:#000000}
-  .read-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .read-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;cursor:grab;user-select:none}
   .read-track::-webkit-scrollbar{display:none}
-  .read-slide{min-width:100%;scroll-snap-align:start;margin:0}
-  .read-slide img{width:100%;height:340px;object-fit:contain;display:block;background:#111111}
+  .read-slide{flex:0 0 100%;min-width:100%;scroll-snap-align:start;margin:0}
+  .read-slide img{width:100%;height:340px;object-fit:contain;display:block;background:#111111;pointer-events:none;-webkit-user-drag:none}
   .dots{text-align:center;color:var(--muted);font-size:13px;padding-top:8px}
   .caption{font-size:13px;color:var(--muted);padding:10px 2px 0}
   .tts{border:1px solid var(--line);border-radius:16px;margin:14px 0;overflow:hidden}
@@ -620,8 +621,49 @@ function adSectionHTML() {
     </section>`;
 }
 
+let slideTimers = [];
+function clearSlideTimers() {
+  slideTimers.forEach((t) => clearInterval(t));
+  slideTimers = [];
+}
+function buatSlideBergerak(track) {
+  if (!track || track.children.length < 2) return;
+  let jedaSampai = 0;
+  const jeda = () => { jedaSampai = Date.now() + 6000; };
+  track.addEventListener("touchstart", jeda, { passive: true });
+  track.addEventListener("wheel", jeda, { passive: true });
+
+  /* Di komputer foto bisa ditarik dengan mouse */
+  let drag = false, startX = 0, startScroll = 0;
+  track.addEventListener("pointerdown", (e) => {
+    jeda();
+    if (e.pointerType !== "mouse") return;
+    drag = true; startX = e.clientX; startScroll = track.scrollLeft;
+    track.setPointerCapture(e.pointerId);
+  });
+  track.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    track.scrollLeft = startScroll - (e.clientX - startX);
+  });
+  ["pointerup","pointercancel"].forEach((ev) =>
+    track.addEventListener(ev, () => { drag = false; }));
+
+  /* Slide bergerak sendiri tiap 3,5 detik, berhenti sebentar setelah digeser */
+  const timer = setInterval(() => {
+    if (!track.isConnected) { clearInterval(timer); return; }
+    if (document.hidden || drag || Date.now() < jedaSampai) return;
+    const total = track.children.length;
+    const sekarang = Math.round(track.scrollLeft / track.clientWidth);
+    const berikutnya = (sekarang + 1) % total;
+    track.scrollTo({ left: berikutnya * track.clientWidth, behavior: "smooth" });
+  }, 3500);
+  slideTimers.push(timer);
+}
+
 function bindSlideCounters() {
+  clearSlideTimers();
   document.querySelectorAll("[data-slide]").forEach((track) => {
+    buatSlideBergerak(track);
     track.addEventListener("scroll", () => {
       const card = track.closest(".card");
       const counter = card.querySelector("[data-counter]");
@@ -630,6 +672,8 @@ function bindSlideCounters() {
       if (counter) counter.textContent = idx + "/" + total;
     }, { passive: true });
   });
+  const readTrack = document.querySelector("#readTrack");
+  if (readTrack) buatSlideBergerak(readTrack);
   document.querySelectorAll("[data-other-track]").forEach((track) => {
     track.addEventListener("scroll", () => {
       const box = track.closest(".other");
@@ -705,7 +749,7 @@ function readMedia(item) {
     return `<div class="read-media"><div class="read-track" id="readTrack">
               ${item.foto.map((f) => `<figure class="read-slide"><img src="${esc(f)}" alt=""></figure>`).join("")}
             </div></div>
-            <div class="dots" id="readDots">● ○ ○&nbsp;&nbsp;1/${item.foto.length}</div>`;
+            <div class="dots" id="readDots">${item.foto.map((_,k)=>k===0?"●":"○").join(" ")}&nbsp;&nbsp;1/${item.foto.length}</div>`;
   }
   return `<div class="read-media"><img src="${esc(item.foto[0])}" alt=""></div>`;
 }
@@ -794,17 +838,66 @@ function openReading(id, expandTTS) {
   });
 }
 
-function playTTS(item) {
-  stopTTS();
-  const text = item.judul + "。" + item.isi.replace(/\n+/g, " ");
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-CN";
-  u.rate = ttsRate;
-  const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"));
-  if (voice) u.voice = voice;
-  speechSynthesis.speak(u);
+let ttsUtterances = [];
+function potongTeksTTS(text) {
+  /* Teks panjang tidak dikirim sekaligus karena di Chrome dan HP
+     sering tidak bunyi atau berhenti di tengah. Dibaca per kalimat. */
+  const kalimat = String(text || "")
+    .replace(/\s+/g, " ")
+    .match(/[^。！？!?；;]+[。！？!?；;]?/g) || [];
+  const potongan = [];
+  kalimat.forEach((k) => {
+    let sisa = k.trim();
+    while (sisa.length > 120) {
+      let batas = sisa.lastIndexOf("，", 120);
+      if (batas < 40) batas = sisa.lastIndexOf(" ", 120);
+      if (batas < 40) batas = 120;
+      potongan.push(sisa.slice(0, batas + 1).trim());
+      sisa = sisa.slice(batas + 1).trim();
+    }
+    if (sisa) potongan.push(sisa);
+  });
+  return potongan.filter(Boolean);
 }
-function stopTTS() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+function suaraMandarin() {
+  const voices = speechSynthesis.getVoices() || [];
+  return voices.find((v) => v.lang && v.lang.toLowerCase() === "zh-cn")
+      || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"))
+      || voices.find((v) => /chinese|mandarin|中文|普通话/i.test(v.name || ""));
+}
+function playTTS(item) {
+  if (!("speechSynthesis" in window)) { toast("浏览器不支持朗读"); return; }
+  stopTTS();
+  const potongan = potongTeksTTS((item.judul || "") + "。" + (item.isi || ""));
+  if (!potongan.length) { toast("没有可朗读的文字"); return; }
+
+  const mulai = () => {
+    const voice = suaraMandarin();
+    ttsUtterances = potongan.map((teks) => {
+      const u = new SpeechSynthesisUtterance(teks);
+      u.lang = "zh-CN";
+      u.rate = ttsRate;
+      if (voice) u.voice = voice;
+      return u;
+    });
+    ttsUtterances.forEach((u) => speechSynthesis.speak(u));
+    if (!voice) toast("未找到中文语音，请安装中文语音包");
+  };
+
+  /* Daftar suara di HP sering belum siap saat tombol pertama ditekan */
+  if (speechSynthesis.getVoices().length) {
+    setTimeout(mulai, 60);
+  } else {
+    let sudahMulai = false;
+    const sekali = () => { if (!sudahMulai) { sudahMulai = true; mulai(); } };
+    speechSynthesis.onvoiceschanged = sekali;
+    setTimeout(sekali, 600);
+  }
+}
+function stopTTS() {
+  ttsUtterances = [];
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
 
 function openComments(id) {
   commentId = id;
