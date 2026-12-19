@@ -6,6 +6,6 @@
    Jangan isi password dan jangan pakai secret key.
    ============================================================ */
 window.SUPABASE_CONFIG = {
-  url: "https://jevzbbqekjrgpupwryha.supabase.co",
-  anonKey: "sb_publishable_S74BOvna0cdTeQAS-jR5Rw_-6I4UsEK"
+  url: "https://jevfybdisvwpstsvysqw.supabase.co",
+  anonKey: "sb_publishable_S74BOvna0cdTeQAS-jR5Rw_-6I4UsEK",
 };
