@@ -86,7 +86,7 @@ button.abu{background:#333}button.putih{background:#fff;color:#d92323;border:1px
         <label>Upload foto</label>
         <input id="b_fotoFile" type="file" accept="image/*" multiple>
         <p class="small" id="b_fotoInfo">Belum ada foto baru dipilih.</p>
-        <p class="small">Pilih 1 foto untuk tampil penuh. Pilih lebih dari 1 foto untuk slide. Boleh pilih berkali-kali, foto akan terkumpul. Untuk berita video, foto pertama jadi sampul video.</p>
+        <p class="small">Pilih 1 foto untuk tampil penuh. Pilih lebih dari 1 foto untuk slide. Boleh pilih berkali-kali, foto akan terkumpul. Untuk berita video, foto pertama jadi sampul video. Foto otomatis dikecilkan menjadi lebar maksimal 1080 px dan dikompres sebelum upload, jadi foto asli yang besar boleh langsung dipilih.</p>
         <label>URL foto yang sudah ada, satu baris satu foto</label>
         <textarea id="b_fotoUrl" placeholder="foto/contoh.jpg"></textarea>
         <label>Caption foto</label>
@@ -272,16 +272,131 @@ function namaRubrik(key) {
   return r ? r.label_zh + " " + (r.label_id || "") : key;
 }
 
+function formatUkuran(bytes) {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+}
+function canvasJadiBlob(canvas, tipe, kualitas) {
+  return new Promise((resolve) => canvas.toBlob(resolve, tipe, kualitas));
+}
+async function kecilkanFoto(file, lebarMaks) {
+  lebarMaks = lebarMaks || 1080;
+  if (!file || !file.type || file.type.indexOf("image/") !== 0) return file;
+  // GIF animasi dan SVG dibiarkan asli supaya tidak rusak.
+  if (file.type === "image/gif" || file.type === "image/svg+xml") return file;
+
+  let bitmap = null;
+  let gambar = null;
+  let urlSementara = "";
+  try {
+    if (window.createImageBitmap) {
+      try {
+        bitmap = await createImageBitmap(file, {imageOrientation:"from-image"});
+      } catch (e) {
+        bitmap = await createImageBitmap(file);
+      }
+    }
+    let sumber, lebarAsli, tinggiAsli;
+    if (bitmap) {
+      sumber = bitmap;
+      lebarAsli = bitmap.width;
+      tinggiAsli = bitmap.height;
+    } else {
+      urlSementara = URL.createObjectURL(file);
+      gambar = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = urlSementara;
+      });
+      sumber = gambar;
+      lebarAsli = gambar.naturalWidth;
+      tinggiAsli = gambar.naturalHeight;
+    }
+    if (!lebarAsli || !tinggiAsli) return file;
+
+    const skala = Math.min(1, lebarMaks / lebarAsli);
+    const lebar = Math.max(1, Math.round(lebarAsli * skala));
+    const tinggi = Math.max(1, Math.round(tinggiAsli * skala));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = lebar;
+    canvas.height = tinggi;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sumber, 0, 0, lebar, tinggi);
+
+    // WebP hasilnya kecil dan tetap tajam. Kalau browser tidak mendukung,
+    // otomatis diganti JPG dengan latar putih.
+    let kualitas = 0.82;
+    let blob = await canvasJadiBlob(canvas, "image/webp", kualitas);
+    let ekstensi = ".webp";
+    if (!blob || blob.type !== "image/webp") {
+      const canvasJpg = document.createElement("canvas");
+      canvasJpg.width = lebar;
+      canvasJpg.height = tinggi;
+      const ctxJpg = canvasJpg.getContext("2d");
+      ctxJpg.fillStyle = "#ffffff";
+      ctxJpg.fillRect(0, 0, lebar, tinggi);
+      ctxJpg.imageSmoothingEnabled = true;
+      ctxJpg.imageSmoothingQuality = "high";
+      ctxJpg.drawImage(sumber, 0, 0, lebar, tinggi);
+      kualitas = 0.85;
+      blob = await canvasJadiBlob(canvasJpg, "image/jpeg", kualitas);
+      ekstensi = ".jpg";
+      // Pakai canvas JPG untuk kompres ulang bila masih terlalu besar.
+      canvas.width = lebar;
+      canvas.height = tinggi;
+      ctx.drawImage(canvasJpg, 0, 0);
+    }
+    if (!blob) return file;
+
+    // Kalau hasil kompres masih di atas 1 MB, turunkan kualitas bertahap.
+    while (blob.size > 1024 * 1024 && kualitas > 0.62) {
+      kualitas = Math.max(0.62, kualitas - 0.08);
+      const blobBaru = await canvasJadiBlob(canvas, blob.type, kualitas);
+      if (!blobBaru || blobBaru.size >= blob.size) break;
+      blob = blobBaru;
+    }
+
+    // Foto yang sudah kecil dan hasil kompresnya malah lebih besar
+    // dibiarkan memakai file asli.
+    if (skala === 1 && blob.size >= file.size) return file;
+
+    const namaDasar = file.name.replace(/\.[^.]+$/, "") || "foto";
+    return new File([blob], namaDasar + ekstensi, {
+      type: blob.type,
+      lastModified: Date.now()
+    });
+  } catch (e) {
+    // Kalau format foto tidak bisa dibaca browser, upload file asli
+    // supaya proses simpan tidak berhenti.
+    console.warn("Foto tidak bisa dikecilkan, memakai file asli:", e);
+    return file;
+  } finally {
+    if (bitmap && bitmap.close) bitmap.close();
+    if (urlSementara) URL.revokeObjectURL(urlSementara);
+  }
+}
 async function uploadFile(file, folder) {
-  const namaAman = file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+  const fileUpload = await kecilkanFoto(file, 1080);
+  const namaAman = fileUpload.name.replace(/[^a-zA-Z0-9._-]/g,"-");
   const path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" + namaAman;
-  const hasil = await db.storage.from("media-berita").upload(path, file);
+  const hasil = await db.storage.from("media-berita").upload(path, fileUpload, {
+    contentType: fileUpload.type || undefined,
+    cacheControl: "31536000"
+  });
   if (hasil.error) throw hasil.error;
   return db.storage.from("media-berita").getPublicUrl(path).data.publicUrl;
 }
 async function uploadBanyak(files, folder) {
   const urls = [];
-  for (const file of files) urls.push(await uploadFile(file, folder));
+  for (let i = 0; i < files.length; i++) {
+    pesan("Mengecilkan dan mengupload foto " + (i + 1) + " dari " + files.length + "...");
+    urls.push(await uploadFile(files[i], folder));
+  }
   return urls;
 }
 
@@ -512,8 +627,11 @@ async function simpanPengaturan() {
 function tampilInfoFoto() {
   const el = $("b_fotoInfo");
   if (!el) return;
+  const totalUkuran = fotoDipilih.reduce((total, f) => total + (f.size || 0), 0);
   el.textContent = fotoDipilih.length
-    ? fotoDipilih.length + " foto baru dipilih: " + fotoDipilih.map((f) => f.name).join(", ")
+    ? fotoDipilih.length + " foto baru dipilih (" + formatUkuran(totalUkuran) + "): " +
+      fotoDipilih.map((f) => f.name).join(", ") +
+      ". Saat disimpan, foto otomatis dikecilkan maks. lebar 1080 px."
     : "Belum ada foto baru dipilih.";
 }
 $("b_fotoFile").addEventListener("change", (e) => {
